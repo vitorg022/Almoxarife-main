@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Produtos - Almoxarifado</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+    <div class="header">
+        <h2>Cadastro de Produtos</h2>
+    </div>
+
+    <div class="container">
+        <div class="nav">
+            <a href="/principal">
+                <i class="fas fa-home"></i> Início
+            </a>
+            <a href="/estoque">
+                <i class="fas fa-warehouse"></i> Gestão de Estoque
+            </a>
+        </div>
+
+        <!-- Campo de Busca -->
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Buscar produtos..." onkeyup="filterTable()">
+            <i class="fas fa-search search-icon"></i>
+        </div>
+
+        <!-- Formulário de Cadastro/Edição -->
+        <form id="productForm" action="/adicionar_produto" method="POST" onsubmit="return validateForm()">
+            <input type="hidden" name="id_produto" id="id_produto">
+            <div class="form-group">
+                <input type="text" name="codigo" id="codigo" placeholder="Código do Produto" required>
+            </div>
+            <div class="form-group">
+                <input type="text" name="nome" id="nome" placeholder="Nome do Produto" required>
+            </div>
+            <div class="form-group">
+                <select name="categoria" id="categoria" required>
+                    <option value="">Selecione a Categoria</option>
+                    <option value="Martelo">Martelo</option>
+                    <option value="Chave de Fenda">Chave de Fenda</option>
+                    <option value="Alicate">Alicate</option>
+                    <option value="Outros">Outros</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group half">
+                    <input type="text" name="material_cabeca" id="material_cabeca" placeholder="Material da Cabeça">
+                </div>
+                <div class="form-group half">
+                    <input type="text" name="material_cabo" id="material_cabo" placeholder="Material do Cabo">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group half">
+                    <input type="text" name="tamanho" id="tamanho" placeholder="Tamanho">
+                </div>
+                <div class="form-group half">
+                    <input type="number" name="peso" id="peso" placeholder="Peso (kg)" step="0.01">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group half">
+                    <input type="number" name="estoque_minimo" id="estoque_minimo" placeholder="Estoque Mínimo" required min="0">
+                </div>
+                <div class="form-group half">
+                    <input type="number" name="estoque_atual" id="estoque_atual" placeholder="Estoque Atual" required min="0">
+                </div>
+            </div>
+            <div class="form-group">
+                <textarea name="observacoes" id="observacoes" placeholder="Observações"></textarea>
+            </div>
+            <div class="button-group">
+                <button type="submit" id="submitBtn">
+                    <i class="fas fa-save"></i> Salvar Produto
+                </button>
+                <button type="button" onclick="clearForm()" class="secondary">
+                    <i class="fas fa-eraser"></i> Limpar
+                </button>
+            </div>
+        </form>
+
+        <!-- Tabela de Produtos -->
+        <table id="productTable">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th>Estoque Atual</th>
+                    <th>Estoque Mínimo</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in produtos %}
+                <tr>
+                    <td>{{ p.codigo }}</td>
+                    <td>{{ p.nome }}</td>
+                    <td>{{ p.categoria }}</td>
+                    <td>{{ p.estoque_atual }}</td>
+                    <td>{{ p.estoque_minimo }}</td>
+                    <td>
+                        {% if p.estoque_atual <= p.estoque_minimo %}
+                        <span class="status-low">
+                            <i class="fas fa-exclamation-triangle"></i> Baixo
+                        </span>
+                        {% else %}
+                        <span class="status-ok">
+                            <i class="fas fa-check"></i> Normal
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="actions">
+                        <button type="button" class="btn-edit" data-product='{{ p|tojson|safe }}'>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button type="button" class="btn-delete" data-id="{{ p.id_produto }}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <button type="button" class="btn-view" data-product='{{ p|tojson|safe }}'>
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Modal de Confirmação de Exclusão -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <h3>Confirmar Exclusão</h3>
+            <p>Tem certeza que deseja excluir este produto?</p>
+            <div class="modal-buttons">
+                <button onclick="deleteProduct()" class="btn-delete">Sim, Excluir</button>
+                <button onclick="closeDeleteModal()" class="btn-cancel">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes -->
+    <div id="detailsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeDetailsModal()">&times;</span>
+            <h3>Detalhes do Produto</h3>
+            <div id="productDetails"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script>
+        // Função de busca na tabela
+        function filterTable() {
+            var input = document.getElementById("searchInput");
+            var filter = input.value.toLowerCase();
+            var table = document.getElementById("productTable");
+            var tr = table.getElementsByTagName("tr");
+
+            for (var i = 1; i < tr.length; i++) {
+                var visible = false;
+                var td = tr[i].getElementsByTagName("td");
+                for (var j = 0; j < td.length; j++) {
+                    var cell = td[j];
+                    if (cell) {
+                        var text = cell.textContent || cell.innerText;
+                        if (text.toLowerCase().indexOf(filter) > -1) {
+                            visible = true;
+                            break;
+                        }
+                    }
+                }
+                tr[i].style.display = visible ? "" : "none";
+            }
+        }
+
+        // Validação do formulário
+        function validateForm() {
+            var required = ['codigo', 'nome', 'categoria', 'estoque_minimo', 'estoque_atual'];
+            var valid = true;
+
+            required.forEach(function(field) {
+                var element = document.getElementById(field);
+                if (!element.value) {
+                    element.classList.add('invalid');
+                    valid = false;
+                } else {
+                    element.classList.remove('invalid');
+                }
+            });
+
+            if (!valid) {
+                alert('Por favor, preencha todos os campos obrigatórios.');
+            }
+            return valid;
+        }
+
+        // Funções de CRUD
+        document.addEventListener('DOMContentLoaded', function() {
+            // Botões de edição
+            document.querySelectorAll('.btn-edit').forEach(button => {
+                button.addEventListener('click', function() {
+                    const product = JSON.parse(this.dataset.product);
+                    document.getElementById('id_produto').value = product.id_produto;
+                    document.getElementById('codigo').value = product.codigo;
+                    document.getElementById('nome').value = product.nome;
+                    document.getElementById('categoria').value = product.categoria;
+                    document.getElementById('material_cabeca').value = product.material_cabeca;
+                    document.getElementById('material_cabo').value = product.material_cabo;
+                    document.getElementById('tamanho').value = product.tamanho;
+                    document.getElementById('peso').value = product.peso;
+                    document.getElementById('estoque_minimo').value = product.estoque_minimo;
+                    document.getElementById('estoque_atual').value = product.estoque_atual;
+                    document.getElementById('observacoes').value = product.observacoes;
+                    
+                    document.getElementById('submitBtn').innerHTML = '<i class="fas fa-save"></i> Atualizar Produto';
+                    document.getElementById('productForm').action = '/editar_produto';
+                });
+            });
+
+            // Botões de exclusão
+            document.querySelectorAll('.btn-delete').forEach(button => {
+                button.addEventListener('click', function() {
+                    const id = this.dataset.id;
+                    const modal = document.getElementById('deleteModal');
+                    modal.style.display = "block";
+                    modal.dataset.productId = id;
+                });
+            });
+
+            // Botões de visualização
+            document.querySelectorAll('.btn-view').forEach(button => {
+                button.addEventListener('click', function() {
+                    const product = JSON.parse(this.dataset.product);
+                    const modal = document.getElementById('detailsModal');
+                    const details = document.getElementById('productDetails');
+                    
+                    const html = `
+                        <p><strong>Código:</strong> ${product.codigo}</p>
+                        <p><strong>Nome:</strong> ${product.nome}</p>
+                        <p><strong>Categoria:</strong> ${product.categoria}</p>
+                        <p><strong>Material da Cabeça:</strong> ${product.material_cabeca || '-'}</p>
+                        <p><strong>Material do Cabo:</strong> ${product.material_cabo || '-'}</p>
+                        <p><strong>Tamanho:</strong> ${product.tamanho || '-'}</p>
+                        <p><strong>Peso:</strong> ${product.peso ? product.peso + ' kg' : '-'}</p>
+                        <p><strong>Estoque Mínimo:</strong> ${product.estoque_minimo}</p>
+                        <p><strong>Estoque Atual:</strong> ${product.estoque_atual}</p>
+                        <p><strong>Observações:</strong> ${product.observacoes || '-'}</p>
+                    `;
+                    
+                    details.innerHTML = html;
+                    modal.style.display = "block";
+                });
+            });
+        });
+
+        function clearForm() {
+            document.getElementById('productForm').reset();
+            document.getElementById('id_produto').value = '';
+            document.getElementById('submitBtn').innerHTML = '<i class="fas fa-save"></i> Salvar Produto';
+            document.getElementById('productForm').action = '/adicionar_produto';
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').style.display = "none";
+        }
+
+        function deleteProduct() {
+            const id = document.getElementById('deleteModal').dataset.productId;
+            window.location.href = '/excluir_produto/' + id;
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('detailsModal').style.display = "none";
+        }
+
+        window.onclick = function(event) {
+            const deleteModal = document.getElementById('deleteModal');
+            const detailsModal = document.getElementById('detailsModal');
+            if (event.target == deleteModal) {
+                deleteModal.style.display = "none";
+            }
+            if (event.target == detailsModal) {
+                detailsModal.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+=== RELATÓRIO DO SISTEMA DE ALMOXARIFADO ===
+
+✅ Funcionalidades implementadas:
+- Login de usuário com validação de email e senha
+- Logout funcional
+- Página principal mostrando o nome do usuário logado
+- Cadastro de produtos: listagem e adição de produtos
+- Gestão de estoque: entrada/saída, atualização de estoque, alerta de estoque mínimo
+- Banco SQLite configurado com usuário admin e produtos de exemplo
+- Servidor Flask rodando na porta 8000
+- Templates HTML simples: login, principal, produtos, estoque
+
+⚠ Funcionalidades faltando / melhorias:
+- Edição e exclusão de produtos
+- Busca de produtos na tela de cadastro
+- Histórico detalhado de movimentações
+- Melhorias de layout e design
+- Testes automatizados
+- Sistema de níveis de acesso mais completo (admin x operador)
+
+💡 Conclusão:
+- O sistema está funcional para tarefas básicas de almoxarifado
+- O que falta é principalmente interface, funcionalidades extras e testes
+
+
+

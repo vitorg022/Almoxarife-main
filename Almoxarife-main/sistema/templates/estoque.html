@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gestão de Estoque - Almoxarifado</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+    <div class="header">
+        <h2>Movimentação de Estoque</h2>
+    </div>
+
+    <div class="container">
+        <div class="nav">
+            <a href="/principal">
+                <i class="fas fa-home"></i> Início
+            </a>
+            <a href="/produtos">
+                <i class="fas fa-box"></i> Produtos
+            </a>
+        </div>
+
+        {% if alerta %}
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i> {{ alerta }}
+        </div>
+        {% endif %}
+
+        <form action="/movimentar" method="POST" class="movimento-form">
+            <div class="form-group">
+                <label><i class="fas fa-box"></i> Produto:</label>
+                <select name="produto_id" required>
+                    {% for p in produtos %}
+                    <option value="{{ p.id_produto }}">
+                        {{ p.codigo }} - {{ p.nome }} (Atual: {{ p.estoque_atual }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label><i class="fas fa-exchange-alt"></i> Tipo:</label>
+                <select name="tipo" required>
+                    <option value="ENTRADA">
+                        <i class="fas fa-arrow-down"></i> Entrada
+                    </option>
+                    <option value="SAIDA">
+                        <i class="fas fa-arrow-up"></i> Saída
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label><i class="fas fa-sort-numeric-up"></i> Quantidade:</label>
+                <input type="number" name="quantidade" required min="1">
+            </div>
+
+            <div class="form-group">
+                <label><i class="fas fa-calendar"></i> Data da Movimentação:</label>
+                <input type="datetime-local" name="data_movimentacao" required>
+            </div>
+
+            <div class="form-group">
+                <label><i class="fas fa-comment"></i> Observações:</label>
+                <textarea name="observacoes" rows="3"></textarea>
+            </div>
+
+            <button type="submit">
+                <i class="fas fa-save"></i> Confirmar Movimentação
+            </button>
+        </form>
+
+        <!-- Tabela de produtos e seus estoques -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Produto</th>
+                    <th>Categoria</th>
+                    <th>Estoque Atual</th>
+                    <th>Estoque Mínimo</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in produtos %}
+                <tr>
+                    <td>{{ p.codigo }}</td>
+                    <td>{{ p.nome }}</td>
+                    <td>{{ p.categoria }}</td>
+                    <td>{{ p.estoque_atual }}</td>
+                    <td>{{ p.estoque_minimo }}</td>
+                    <td>
+                        {% if p.estoque_atual <= p.estoque_minimo %}
+                        <span class="status-low">
+                            <i class="fas fa-exclamation-triangle"></i> Baixo
+                        </span>
+                        {% else %}
+                        <span class="status-ok">
+                            <i class="fas fa-check"></i> Normal
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Scripts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <script>
+        // Define a data atual como valor padrão para o campo de data
+        document.addEventListener('DOMContentLoaded', function() {
+            var now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.querySelector('input[name="data_movimentacao"]').value = now.toISOString().slice(0,16);
+        });
+    </script>
+</body>
+</html>
